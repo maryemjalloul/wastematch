@@ -1,19 +1,39 @@
 import { useEffect, useState } from "react";
+import ListingCard from "./components/ListingCard";
+import "./App.css";
 
 function App() {
-  const [status, setStatus] = useState("Chargement...");
+  const [listings, setListings] = useState([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/health")
-      .then((res) => res.json())
-      .then((data) => setStatus(data.status))
-      .catch(() => setStatus("Erreur : serveur injoignable"));
+    fetch("/api/listings")
+      .then((res) => {
+        if (!res.ok) throw new Error("Erreur serveur");
+        return res.json();
+      })
+      .then((data) => setListings(data))
+      .catch(() => setError("Impossible de charger les annonces."))
+      .finally(() => setLoading(false));
   }, []);
 
   return (
-    <div>
+    <div className="container">
       <h1>WasteMatch</h1>
-      <p>État du serveur : {status}</p>
+      <h2>Annonces disponibles</h2>
+
+      {loading && <p>Chargement...</p>}
+      {error && <p className="error">{error}</p>}
+      {!loading && !error && listings.length === 0 && (
+        <p>Aucune annonce pour le moment.</p>
+      )}
+
+      <div className="grid">
+        {listings.map((l) => (
+          <ListingCard key={l.id} listing={l} />
+        ))}
+      </div>
     </div>
   );
 }
