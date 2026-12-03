@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import ListingCard from "./components/ListingCard";
+import ListingForm from "./components/ListingForm";
 import AuthForm from "./components/AuthForm";
 import { api, getToken, setToken } from "./api";
 import "./App.css";
@@ -10,8 +11,8 @@ function App() {
   const [listings, setListings] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
 
-  // Au démarrage : vérifier si un jeton valide existe
   useEffect(() => {
     if (!getToken()) {
       setAuthChecked(true);
@@ -43,6 +44,12 @@ function App() {
     setToken(null);
     setCompany(null);
     setListings([]);
+    setShowForm(false);
+  }
+
+  function handleCreated() {
+    setShowForm(false);
+    loadListings();
   }
 
   if (!authChecked) return <div className="container">Chargement...</div>;
@@ -68,7 +75,19 @@ function App() {
         </div>
       </div>
 
-      <h2>Annonces disponibles</h2>
+      <div className="section-header">
+        <h2>Annonces disponibles</h2>
+        {!showForm && (
+          <button onClick={() => setShowForm(true)}>+ Publier une annonce</button>
+        )}
+      </div>
+
+      {showForm && (
+        <ListingForm
+          onCreated={handleCreated}
+          onCancel={() => setShowForm(false)}
+        />
+      )}
 
       {loading && <p>Chargement...</p>}
       {error && <p className="error">{error}</p>}

@@ -168,7 +168,67 @@ app.get("/api/listings", optionalAuth, async (req, res) => {
     res.status(500).json({ message: "Erreur serveur" });
   }
 });
+const UNITS = ["kg", "tonne", "litre", "m3", "unité"];
 
+// Détecte des coordonnées de contact dans un texte libre
+function containsContactInfo(text) {
+  if (!text) return false;
+  const hasEmail = /[^\s@]+@[^\s@]+\.[^\s@]+/.test(text);
+  const hasUrl = /(https?:\/\/|www\.)/i.test(text);
+  const hasPhone = /(\+?\d[\d\s.\-]{6,}\d)/.test(text);
+  return hasEmail || hasUrl || hasPhone;
+}
+
+app.post("/api/listings", requireAuth, async (req, res) => {
+  const { material, category, quantity, unit, city, description, asking_price } =
+    req.body;
+
+  if (!material || !material.trim()) {
+    return res.status(400).json({ message: "La matière est requise" });
+  }
+  if (!(Number(quantity) > 0)) {
+    return res.status(400).json({ message: "La quantité doit être supérieure à 0" });
+  }
+  if (!UNITS.includes(unit)) {
+    return res.status(400).json({ message: "Unité invalide" });
+  }
+  if (asking_price === "" || asking_price == null || !(Number(asking_price) >= 0)) {
+    return res.status(400).json({ message: "Le prix demandé est invalide" });
+  }
+  if (
+    containsContactInfo(material) ||
+    containsContactInfo(description) ||
+    containsContactInfo(city)
+  ) {
+    return res.status(400).json({
+      message:
+        "Les e-mails, numéros de téléphone et liens ne sont pas autorisés : les échanges se font via WasteMatch",
+    });
+  }
+
+  try {
+    const result = await pool.query(
+      `INSERT INTO waste_listings
+         (company_id, material, category, quantity, unit, city, description, asking_price)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING id, material, category, quantity, unit, city, asking_price, status`,
+      [
+        req.user.id,
+        material.trim(),
+        category || null,
+        quantity,
+        unit,
+        city ? city.trim() : null,
+        description ? description.trim() : null,
+        asking_price,
+      ]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Erreur serveur" });
+  }
+});
 // ---------- Offres ----------
 app.post("/api/offers", requireAuth, async (req, res) => {
   const { listing_id, amount } = req.body;

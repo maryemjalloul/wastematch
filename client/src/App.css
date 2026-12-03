@@ -92,3 +92,36 @@ button.link {
   cursor: pointer;
   text-decoration: underline;
 }
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.listing-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 460px;
+  padding: 16px;
+  margin-bottom: 20px;
+  border: 1px solid #d0d7de;
+  border-radius: 10px;
+}
+
+.listing-form input,
+.listing-form select,
+.listing-form textarea {
+  padding: 8px;
+  font-family: inherit;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.row input {
+  flex: 1;
+}
