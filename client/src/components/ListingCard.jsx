@@ -1,29 +1,23 @@
 import { useState } from "react";
 import OfferList from "./OfferList";
+import { api } from "../api";
 
-function ListingCard({ listing, currentId, onChange }) {
+function ListingCard({ listing, onChange }) {
   const [amount, setAmount] = useState("");
   const [message, setMessage] = useState("");
-  const isOwner = listing.seller_id === currentId;
 
   async function submitOffer(e) {
     e.preventDefault();
     setMessage("");
-    const res = await fetch("/api/offers", {
+    const { ok, data } = await api("/api/offers", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        listing_id: listing.id,
-        buyer_id: currentId,
-        amount: Number(amount),
-      }),
+      body: { listing_id: listing.id, amount: Number(amount) },
     });
-    const data = await res.json();
-    if (res.ok) {
+    if (ok) {
       setMessage("Offre envoyée.");
       setAmount("");
     } else {
-      setMessage(data.message || "Erreur");
+      setMessage(data?.message || "Erreur");
     }
   }
 
@@ -38,7 +32,7 @@ function ListingCard({ listing, currentId, onChange }) {
         Prix demandé : {Number(listing.asking_price).toFixed(2)} TND
       </p>
 
-      {isOwner ? (
+      {listing.is_mine ? (
         <OfferList listingId={listing.id} onChange={onChange} />
       ) : (
         <form onSubmit={submitOffer} className="offer-form">

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
+import { api } from "../api";
 
 function OfferList({ listingId, onChange }) {
   const [offers, setOffers] = useState([]);
   const [message, setMessage] = useState("");
 
-  const load = useCallback(() => {
-    fetch(`/api/listings/${listingId}/offers`)
-      .then((res) => res.json())
-      .then(setOffers)
-      .catch(() => setMessage("Erreur de chargement des offres"));
+  const load = useCallback(async () => {
+    const { ok, data } = await api(`/api/listings/${listingId}/offers`);
+    if (ok) setOffers(data);
+    else setMessage(data?.message || "Erreur de chargement des offres");
   }, [listingId]);
 
   useEffect(() => {
@@ -17,14 +17,12 @@ function OfferList({ listingId, onChange }) {
 
   async function decide(offerId, decision) {
     setMessage("");
-    const res = await fetch(`/api/offers/${offerId}`, {
+    const { ok, data } = await api(`/api/offers/${offerId}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ decision }),
+      body: { decision },
     });
-    const data = await res.json();
-    if (!res.ok) {
-      setMessage(data.message || "Erreur");
+    if (!ok) {
+      setMessage(data?.message || "Erreur");
       return;
     }
     if (decision === "accepted") {
