@@ -29,8 +29,9 @@ app.get("/api/db-check", async (req, res) => {
 app.get("/api/listings", async (req, res) => {
   try {
     const result = await pool.query(`
-      SELECT l.id, l.material, l.category, l.quantity, l.unit,
-             l.city, l.asking_price, c.public_alias AS seller
+     SELECT l.id, l.material, l.category, l.quantity, l.unit,
+       l.city, l.asking_price, l.company_id AS seller_id,
+       c.public_alias AS seller
       FROM waste_listings l
       JOIN companies c ON c.id = l.company_id
       WHERE l.status = 'active'
@@ -160,6 +161,18 @@ app.patch("/api/offers/:id", async (req, res) => {
     res.status(500).json({ message: err.message });
   } finally {
     client.release();
+  }
+});
+// Temporaire : liste des entreprises pour simuler la connexion
+app.get("/api/companies", async (req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT id, public_alias FROM companies ORDER BY id"
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: err.message });
   }
 });
 app.listen(PORT, () => {
